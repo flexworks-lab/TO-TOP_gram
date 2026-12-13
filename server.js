@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import express from "express";
 import createBareServer from "@tomphttp/bare-server-node";
 import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
-import { bareMuxPath } from "@mercuryworkshop/bare-mux";
+import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 import { bareModulePath } from "@mercuryworkshop/bare-as-module3";
 
 const app = express();
@@ -12,7 +12,7 @@ const bare = createBareServer("/bare/");
 app.disable("x-powered-by");
 app.use(express.static("public", { extensions: ["html"] }));
 app.use("/uv/", express.static(uvPath));
-app.use("/baremux/", express.static(bareMuxPath));
+app.use("/baremux/", express.static(baremuxPath));
 app.use("/bareasmodule/", express.static(bareModulePath));
 
 app.get("/health", (_req, res) => {
@@ -24,19 +24,13 @@ app.get("*", (_req, res) => {
 });
 
 server.on("request", (req, res) => {
-  if (bare.shouldRoute(req)) {
-    bare.routeRequest(req, res);
-  } else {
-    app(req, res);
-  }
+  if (bare.shouldRoute(req)) bare.routeRequest(req, res);
+  else app(req, res);
 });
 
 server.on("upgrade", (req, socket, head) => {
-  if (bare.shouldRoute(req)) {
-    bare.routeUpgrade(req, socket, head);
-  } else {
-    socket.end();
-  }
+  if (bare.shouldRoute(req)) bare.routeUpgrade(req, socket, head);
+  else socket.end();
 });
 
 const port = Number(process.env.PORT) || 8080;
