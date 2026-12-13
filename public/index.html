@@ -3,18 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17191d">
 <title>TO-TOP_gram</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/uv/uv.bundle.js"></script>
+<script src="/uv/uv.config.js"></script>
+<script src="/baremux/index.js"></script>
 </head>
 <body>
-<header><strong>TO-TOP_gram</strong><span>Web</span></header>
-<main>
-<div class="brand">T</div>
-<h1>Browse the web</h1>
-<p>Enter a website address to get started.</p>
+<header><strong>TO-TOP_gram</strong><span>Web</span><button id="home">Home</button></header>
+<section class="toolbar">
+<button id="back" aria-label="Back">‹</button><button id="forward" aria-label="Forward">›</button><button id="reload" aria-label="Reload">↻</button>
 <form id="go"><input id="address" placeholder="Search or enter a website address" autocomplete="off"><button>Go</button></form>
+</section>
+<main id="homeScreen">
+<div class="brand">T</div><h1>Browse the web</h1><p>Enter a website address to get started.</p>
+<div class="shortcuts"><button data-site="https://www.google.com">Google</button><button data-site="https://www.wikipedia.org">Wikipedia</button><button data-site="https://www.youtube.com">YouTube</button></div>
 <div id="status">Your browser workspace is ready.</div>
 </main>
+<iframe id="view" title="Proxied website" class="hidden" allow="fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe>
 <script src="/app.js"></script>
 </body>
 </html>
