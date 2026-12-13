@@ -1,13 +1,13 @@
 const form = document.getElementById("go");
 const input = document.getElementById("address");
 const status = document.getElementById("status");
-const frame = document.getElementById("view");
+const frameElement = document.getElementById("view");
 const homeScreen = document.getElementById("homeScreen");
-const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-const bareUrl = location.origin + "/bare/";
-const history = [];
-let historyPosition = -1;
+
+let controller = null;
+let proxyFrame = null;
 let activeUrl = "";
+let bootPromise = null;
 
 function resolveAddress(value) {
   const text = value.trim();
@@ -17,40 +17,111 @@ function resolveAddress(value) {
   return "https://www.google.com/search?q=" + encodeURIComponent(text);
 }
 
-async function startProxy() {
-  if (!("serviceWorker" in navigator)) throw new Error("Service workers are not supported in this browser.");
-  if (!await connection.getTransport()) {
-    await connection.setTransport("/bareasmodule/index.mjs", [bareUrl]);
-  }
-  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-  await navigator.serviceWorker.ready;
+function waitForWorkerState(worker) {
+  if (!worker || worker.state === "activated") return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const onChange = () => {
+      if (worker.state === "activated") {
+        worker.removeEventListener("statechange", onChange);
+        resolve();
+      } else if (worker.state === "redundant") {
+        worker.removeEventListener("statechange", onChange);
+        reject(new Error("The Scramjet service worker could not activate."));
+      }
+    };
+    worker.addEventListener("statechange", onChange);
+    onChange();
+  });
 }
 
-async function navigate(value, record = true) {
+function waitForController(timeoutMs = 12000) {
+  if (navigator.serviceWorker.controller) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+      reject(new Error("The service worker did not take control. Reload the page and try again."));
+    }, timeoutMs);
+    const onChange = () => {
+      clearTimeout(timeout);
+      navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+      resolve();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onChange, { once: true });
+  });
+}
+
+async function startProxy() {
+  if (controller && proxyFrame) return;
+
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("This browser does not support service workers.");
+  }
+
+  const registration = await navigator.serviceWorker.register("/sw.js", {
+    scope: "/",
+    updateViaCache: "none"
+  });
+
+  // Force a fresh check so browsers replace the old Ultraviolet worker.
+  await registration.update().catch(() => {});
+  const installingWorker = registration.installing;
+  if (installingWorker) await waitForWorkerState(installingWorker);
+
+  await navigator.serviceWorker.ready;
+  await waitForController();
+
+  const serviceworker = navigator.serviceWorker.controller || registration.active;
+  if (!serviceworker) throw new Error("No active Scramjet service worker was found.");
+
+  const { LibcurlClient } = await import("/libcurl/index.mjs");
+  controller = new window.$scramjetController.Controller({
+    serviceworker,
+    transport: new LibcurlClient({
+      websocket: location.origin.replace(/^http/, "ws") + "/wisp/"
+    })
+  });
+
+  await controller.wait();
+  proxyFrame = controller.createFrame(frameElement);
+}
+
+async function navigate(value) {
   const target = resolveAddress(value);
   if (!target) return;
+
   let parsed;
-  try { parsed = new URL(target); } catch { status.textContent = "That address is not valid."; return; }
+  try {
+    parsed = new URL(target);
+  } catch {
+    status.textContent = "That address is not valid.";
+    return;
+  }
+
   if (!["http:", "https:"].includes(parsed.protocol)) {
     status.textContent = "Only HTTP and HTTPS websites are supported.";
     return;
   }
+
   status.textContent = "Connecting to " + parsed.hostname + "…";
+
   try {
-    await startProxy();
+    if (!bootPromise) {
+      bootPromise = startProxy().catch(error => {
+        bootPromise = null;
+        throw error;
+      });
+    }
+    await bootPromise;
+
     activeUrl = target;
     input.value = target;
     homeScreen.classList.add("hidden");
-    frame.classList.remove("hidden");
-    frame.src = __uv$config.prefix + __uv$config.encodeUrl(target);
-    if (record) {
-      history.splice(historyPosition + 1);
-      history.push(target);
-      historyPosition = history.length - 1;
-    }
-    status.textContent = "Connected";
+    frameElement.classList.remove("hidden");
+    proxyFrame.go(target);
+    status.textContent = "Connected to " + parsed.hostname;
   } catch (error) {
     status.textContent = "Proxy startup failed: " + error.message;
+    console.error("[TO-TOP_gram] Scramjet startup failed:", error);
   }
 }
 
@@ -58,32 +129,32 @@ form.addEventListener("submit", event => {
   event.preventDefault();
   navigate(input.value);
 });
+
 document.querySelectorAll("[data-site]").forEach(button => {
   button.addEventListener("click", () => navigate(button.dataset.site));
 });
+
 document.getElementById("home").addEventListener("click", () => {
-  frame.src = "about:blank";
-  frame.classList.add("hidden");
+  if (frameElement.contentWindow) frameElement.src = "about:blank";
+  frameElement.classList.add("hidden");
   homeScreen.classList.remove("hidden");
   input.value = "";
   activeUrl = "";
   status.textContent = "Your browser workspace is ready.";
 });
+
 document.getElementById("reload").addEventListener("click", () => {
-  if (activeUrl) navigate(activeUrl, false);
+  if (proxyFrame && activeUrl) proxyFrame.reload();
 });
+
 document.getElementById("back").addEventListener("click", () => {
-  if (historyPosition > 0) {
-    historyPosition--;
-    navigate(history[historyPosition], false);
-  }
+  if (proxyFrame) proxyFrame.back();
 });
+
 document.getElementById("forward").addEventListener("click", () => {
-  if (historyPosition < history.length - 1) {
-    historyPosition++;
-    navigate(history[historyPosition], false);
-  }
+  if (proxyFrame) proxyFrame.forward();
 });
-frame.addEventListener("load", () => {
+
+frameElement.addEventListener("load", () => {
   if (activeUrl) status.textContent = "Page loaded";
 });
