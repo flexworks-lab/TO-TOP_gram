@@ -43,7 +43,7 @@ function limited(req, kind, max) {
 }
 
 const hasSession = req =>
-  !token || (req.headers.cookie || "").split(/;\\s*/).includes("session=" + token);
+  !token || (req.headers.cookie || "").split(/;\s*/).includes("session=" + token);
 
 app.disable("x-powered-by");
 
