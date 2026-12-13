@@ -168,3 +168,13 @@ document.getElementById("forward").addEventListener("click", () => {
 frameElement.addEventListener("load", () => {
   if (activeUrl) status.textContent = "Page loaded";
 });
+
+// The compact browser bar can slide away while leaving a small arrow tab.
+const barToggle = document.getElementById("toggleBar");
+barToggle.addEventListener("click", () => {
+  const isHidden = document.body.classList.toggle("toolbar-hidden");
+  barToggle.textContent = isHidden ? "⌄" : "⌃";
+  barToggle.setAttribute("aria-expanded", String(!isHidden));
+  barToggle.setAttribute("aria-label", isHidden ? "Show browser bar" : "Hide browser bar");
+  barToggle.title = isHidden ? "Show browser bar" : "Hide browser bar";
+});
