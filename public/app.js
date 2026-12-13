@@ -22,7 +22,7 @@ async function startProxy() {
   if (!await connection.getTransport()) {
     await connection.setTransport("/bareasmodule/index.mjs", [bareUrl]);
   }
-  await navigator.serviceWorker.register("/uv/sw.js", { scope: "/" });
+  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   await navigator.serviceWorker.ready;
 }
 
