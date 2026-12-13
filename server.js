@@ -1,16 +1,16 @@
 import { createServer } from "node:http";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
 import express from "express";
 import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
 import { scramjetPath } from "@mercuryworkshop/scramjet/path";
-import { libcurlPath } from "@mercuryworkshop/libcurl-transport";
+
+const require = createRequire(import.meta.url);
+const controllerPath = dirname(require.resolve("@mercuryworkshop/scramjet-controller"));
+const libcurlPath = dirname(require.resolve("@mercuryworkshop/libcurl-transport"));
 
 const app = express();
 const server = createServer(app);
-
-const controllerPath = fileURLToPath(
-  new URL("./node_modules/@mercuryworkshop/scramjet-controller/dist/", import.meta.url)
-);
 
 logging.set_level(logging.WARN);
 
