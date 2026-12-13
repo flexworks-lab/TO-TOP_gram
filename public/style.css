@@ -9,6 +9,7 @@ header #home{margin-left:auto;border:1px solid #3b3e46;background:#292c33;paddin
 .toolbar{height:52px;display:flex;align-items:center;gap:7px;padding:0 13px;background:#17191d;border-bottom:1px solid #30333a}
 .toolbar>button{width:30px;height:32px;border:0;background:transparent;color:#b8bbc2;font-size:22px;border-radius:5px}
 .toolbar>button:hover{background:#30333a;color:white}
+.toolbar>#openDirect{width:auto;flex:0 0 auto;padding:0 11px;border:1px solid #454a55;background:#292c33;border-radius:6px;font-size:12px;white-space:nowrap}
 form{height:35px;flex:1;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 15px;border:1px solid #3b3e46;background:#25282e;border-radius:19px}
 form:focus-within{border-color:#777d89}
 input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:13px}
@@ -24,4 +25,4 @@ p{color:#9297a1;margin:0 0 28px}
 #status.active{color:#c6c6c6}
 iframe{display:block;width:100%;height:calc(100vh - 106px);border:0;background:white}
 .hidden{display:none!important}
-@media(max-width:520px){main{margin-top:12vh}.toolbar{gap:3px;padding:0 6px}.toolbar>button{width:25px}.shortcuts{flex-wrap:wrap}}
+@media(max-width:520px){main{margin-top:12vh}.toolbar{gap:3px;padding:0 6px}.toolbar>button{width:25px}.toolbar>#openDirect{width:auto;padding:0 7px;font-size:10px}.shortcuts{flex-wrap:wrap}}
