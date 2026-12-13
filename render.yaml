@@ -8,3 +8,7 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
+
+    envVars:
+      - key: PROXY_PASSWORD
+        sync: false
