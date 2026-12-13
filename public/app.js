@@ -3,6 +3,7 @@ const input = document.getElementById("address");
 const status = document.getElementById("status");
 const frameElement = document.getElementById("view");
 const homeScreen = document.getElementById("homeScreen");
+const directButton = document.getElementById("openDirect");
 
 let controller = null;
 let proxyFrame = null;
@@ -62,7 +63,7 @@ async function startProxy() {
     updateViaCache: "none"
   });
 
-  // Force a fresh check so browsers replace the old Ultraviolet worker.
+  // Force a fresh check so browsers replace any older proxy worker.
   await registration.update().catch(() => {});
   const installingWorker = registration.installing;
   if (installingWorker) await waitForWorkerState(installingWorker);
@@ -115,6 +116,7 @@ async function navigate(value) {
 
     activeUrl = target;
     input.value = target;
+    directButton.classList.remove("hidden");
     homeScreen.classList.add("hidden");
     frameElement.classList.remove("hidden");
     proxyFrame.go(target);
@@ -134,10 +136,18 @@ document.querySelectorAll("[data-site]").forEach(button => {
   button.addEventListener("click", () => navigate(button.dataset.site));
 });
 
+// Opens the real destination in a normal browser tab. This is the reliable
+// fallback for sites whose CAPTCHA keys only accept their own hostname.
+directButton.addEventListener("click", () => {
+  if (!activeUrl) return;
+  window.open(activeUrl, "_blank", "noopener");
+});
+
 document.getElementById("home").addEventListener("click", () => {
   if (frameElement.contentWindow) frameElement.src = "about:blank";
   frameElement.classList.add("hidden");
   homeScreen.classList.remove("hidden");
+  directButton.classList.add("hidden");
   input.value = "";
   activeUrl = "";
   status.textContent = "Your browser workspace is ready.";
