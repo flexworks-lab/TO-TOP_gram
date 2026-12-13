@@ -3,18 +3,19 @@
 body{margin:0;min-height:100vh;overflow:hidden}
 button,input{font:inherit}
 button{cursor:pointer;color:inherit}
-header{height:54px;background:#202227;border-bottom:1px solid #30333a;display:flex;align-items:center;gap:10px;padding:0 18px;font-weight:600}
-header span{color:#8f949e;font-weight:400}
-header #home{margin-left:auto;border:1px solid #3b3e46;background:#292c33;padding:7px 14px;border-radius:5px}
-.toolbar{height:52px;display:flex;align-items:center;gap:7px;padding:0 13px;background:#17191d;border-bottom:1px solid #30333a}
-.toolbar>button{width:30px;height:32px;border:0;background:transparent;color:#b8bbc2;font-size:22px;border-radius:5px}
+.toolbar{position:fixed;z-index:20;top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:7px;padding:0 48px 0 13px;background:#202227;border-bottom:1px solid #30333a;transform:translateY(0);transition:transform .22s ease}
+.toolbar>button{flex:0 0 30px;width:30px;height:32px;border:0;background:transparent;color:#b8bbc2;font-size:22px;border-radius:5px}
 .toolbar>button:hover{background:#30333a;color:white}
 .toolbar>#openDirect{width:auto;flex:0 0 auto;padding:0 11px;border:1px solid #454a55;background:#292c33;border-radius:6px;font-size:12px;white-space:nowrap}
-form{height:35px;flex:1;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 15px;border:1px solid #3b3e46;background:#25282e;border-radius:19px}
+.toolbar>form{height:35px;flex:1;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 15px;border:1px solid #3b3e46;background:#25282e;border-radius:19px;min-width:50px}
 form:focus-within{border-color:#777d89}
 input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:13px}
 form button{height:27px;border:0;border-radius:15px;background:#c6c6c6;color:#202227;padding:0 16px;font-weight:700}
-main{width:min(620px,calc(100% - 32px));margin:13vh auto 0;text-align:center}
+.bar-toggle{position:fixed;z-index:21;top:8px;right:9px;width:32px;height:32px;border:1px solid #41454e;border-radius:7px;background:#292c33;color:#d7d9de;font-size:19px;line-height:1;transition:top .22s ease,background .15s ease}
+.bar-toggle:hover{background:#3a3e47}
+body.toolbar-hidden .toolbar{transform:translateY(-100%)}
+body.toolbar-hidden .bar-toggle{top:0;border-top:0;border-radius:0 0 7px 7px}
+main{width:min(620px,calc(100% - 32px));margin:20vh auto 0;text-align:center}
 .brand{width:62px;height:62px;margin:0 auto 22px;display:grid;place-items:center;background:#c6c6c6;color:#202227;border-radius:15px;font-size:34px;font-weight:800}
 h1{font-size:clamp(29px,5vw,38px);letter-spacing:-1px;margin:0 0 10px}
 p{color:#9297a1;margin:0 0 28px}
@@ -23,6 +24,7 @@ p{color:#9297a1;margin:0 0 28px}
 .shortcuts button:hover{background:#30343c}
 #status{margin-top:24px;color:#818793;font-size:12px}
 #status.active{color:#c6c6c6}
-iframe{display:block;width:100%;height:calc(100vh - 106px);border:0;background:white}
+iframe{display:block;position:absolute;top:52px;left:0;width:100%;height:calc(100vh - 52px);border:0;background:white;transition:top .22s ease,height .22s ease}
+body.toolbar-hidden iframe{top:0;height:100vh}
 .hidden{display:none!important}
-@media(max-width:520px){main{margin-top:12vh}.toolbar{gap:3px;padding:0 6px}.toolbar>button{width:25px}.toolbar>#openDirect{width:auto;padding:0 7px;font-size:10px}.shortcuts{flex-wrap:wrap}}
+@media(max-width:520px){.toolbar{gap:3px;padding:0 42px 0 5px}.toolbar>button{flex-basis:25px;width:25px}.toolbar>#openDirect{width:auto;padding:0 7px;font-size:10px}.shortcuts{flex-wrap:wrap}.toolbar>form{padding-left:9px}.toolbar form button{padding:0 10px}}
