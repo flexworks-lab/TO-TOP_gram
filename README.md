@@ -1,6 +1,6 @@
 # TO-TOP_gram Proxy
 
-A dark browser-style web proxy built with Node.js, Express, Ultraviolet, and the TOMPHTTP Bare server.
+A dark browser-style web proxy built with Node.js, Express, Scramjet, and Wisp.
 
 ## Run locally
 
@@ -20,9 +20,11 @@ The repository includes a `render.yaml` Blueprint. Connect this repository to Re
 ## Current features
 
 - Browser-style address bar and navigation controls
-- Search queries routed to Google
-- Ultraviolet service-worker proxy
-- Bare server transport
+- Choice of search engine, tabs, bookmarks, history, fullscreen
+- Optional password (`PROXY_PASSWORD`), rate limits, ports 80/443 only
+- Shortcuts: Alt+T new tab, Alt+W close tab, Alt+L address bar
+- Scramjet service-worker proxy
+- Wisp transport with libcurl
 - Responsive dark interface
 - Render deployment configuration and health endpoint
 
@@ -30,4 +32,4 @@ The repository includes a `render.yaml` Blueprint. Connect this repository to Re
 
 This is a web proxy interface, not a full Chromium browser. Some websites may block proxied or iframe-based access, and sign-in, video, CAPTCHA challenges, and other site features may vary. The app does not solve or bypass CAPTCHA challenges. Do not enter sensitive credentials or use this for private accounts. Only access websites you are authorized to use.
 
-Ultraviolet and the Bare ecosystem are third-party projects. Review their maintenance status and licenses before operating a public service.
+Scramjet and Wisp are third-party projects. Review their maintenance status and licenses before operating a public service.
