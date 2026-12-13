@@ -14,13 +14,14 @@
 <section class="toolbar">
 <button id="back" aria-label="Back">‹</button><button id="forward" aria-label="Forward">›</button><button id="reload" aria-label="Reload">↻</button>
 <form id="go"><input id="address" placeholder="Search or enter a website address" autocomplete="off"><button>Go</button></form>
+<button id="openDirect" class="hidden" type="button" title="Open this website directly in a new browser tab">Open directly ↗</button>
 </section>
 <main id="homeScreen">
 <div class="brand">T</div><h1>Browse the web</h1><p>Enter a website address to get started.</p>
 <div class="shortcuts"><button data-site="https://www.google.com">Google</button><button data-site="https://www.wikipedia.org">Wikipedia</button><button data-site="https://www.youtube.com">YouTube</button></div>
 <div id="status">Your browser workspace is ready.</div>
 </main>
-<iframe id="view" title="Proxied website" class="hidden" allow="fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe>
+<iframe id="view" title="Proxied website" class="hidden" allow="autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
 <script src="/app.js"></script>
 </body>
 </html>
