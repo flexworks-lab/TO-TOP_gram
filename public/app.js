@@ -14,8 +14,8 @@ let keepAliveTimer = null;
 function resolveAddress(value) {
   const text = value.trim();
   if (!text) return "";
-  if (/^https?:\\/\\//i.test(text)) return text;
-  if (/^[\\w-]+\\.[a-z]{2,}([/:?#]|$)/i.test(text)) return "https://" + text;
+  if (/^https?:\/\//i.test(text)) return text;
+  if (/^[\w-]+\.[a-z]{2,}([/:?#]|$)/i.test(text)) return "https://" + text;
   return "https://www.google.com/search?q=" + encodeURIComponent(text);
 }
 
