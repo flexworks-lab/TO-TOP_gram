@@ -23,8 +23,8 @@ wisp.options.allow_udp_streams = false;
 wisp.options.allow_private_ips = false;
 wisp.options.allow_loopback_ips = false;
 wisp.options.port_whitelist = [80, 443];
-wisp.options.stream_limit_total = 256;
-wisp.options.stream_limit_per_host = 32;
+wisp.options.stream_limit_total = 128;
+wisp.options.stream_limit_per_host = 16;
 
 // Optional password gate. Configure PROXY_PASSWORD in Render for a private instance.
 const password = process.env.PROXY_PASSWORD;
@@ -38,6 +38,7 @@ function limited(req, kind, max) {
   const ip = (forwarded ? forwarded.split(",")[0].trim() : req.socket.remoteAddress) || "unknown";
   const key = kind + ":" + ip;
   const count = (hits.get(key) || 0) + 1;
+  if (hits.size > 10000) hits.clear();
   hits.set(key, count);
   return count > max;
 }
@@ -126,7 +127,7 @@ server.on("upgrade", (req, socket, head) => {
     return;
   }
 
-  if (requestPath !== "/wisp/" || !hasSession(req) || limited(req, "ws", 60)) {
+  if (requestPath !== "/wisp/" || !hasSession(req)) {
     socket.end();
     return;
   }
@@ -134,6 +135,12 @@ server.on("upgrade", (req, socket, head) => {
   req.url = requestPath;
   socket.setNoDelay(true);
   socket.setKeepAlive(true, 30_000);
+  socket.on("error", error => {
+    // Client disconnects and network resets are normal for long-lived proxy sockets.
+    if (!["ECONNRESET", "EPIPE", "ETIMEDOUT"].includes(error.code)) {
+      console.warn("[Wisp] Socket error:", error.code || error.message);
+    }
+  });
 
   try {
     wisp.routeRequest(req, socket, head);
