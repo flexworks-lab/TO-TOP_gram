@@ -119,7 +119,10 @@ async function startProxy() {
   }
 
   const { LibcurlClient } = await import("/libcurl/index.mjs");
-  const backendSetting = window.TO_TOP_PROXY_BACKEND || location.origin;
+  const backendSetting = window.TO_TOP_PROXY_BACKEND || (location.hostname === "localhost" ? location.origin : "");
+  if (!backendSetting) {
+    throw new Error("The remote proxy server is not connected yet. Set its HTTPS URL in backend-config.js.");
+  }
   let backend;
   try {
     backend = new URL(backendSetting);
