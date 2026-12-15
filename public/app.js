@@ -119,9 +119,19 @@ async function startProxy() {
   }
 
   const { LibcurlClient } = await import("/libcurl/index.mjs");
-  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+  const backendSetting = window.TO_TOP_PROXY_BACKEND || location.origin;
+  let backend;
+  try {
+    backend = new URL(backendSetting);
+  } catch {
+    throw new Error("The proxy backend URL is invalid. Configure public/backend-config.js.");
+  }
+  if (!["https:", "http:"].includes(backend.protocol)) {
+    throw new Error("The proxy backend must use HTTPS.");
+  }
+  const websocketScheme = backend.protocol === "https:" ? "wss:" : "ws:";
   const transport = new LibcurlClient({
-    websocket: `${scheme}//${location.host}/wisp/`,
+    websocket: `${websocketScheme}//${backend.host}/wisp/`,
     // Higher parallelism than the transport defaults, without unbounded sockets.
     connections: [100, 80, 10]
   });
