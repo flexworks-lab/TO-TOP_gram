@@ -2,35 +2,21 @@
 
 A browser-style web proxy built with Node.js, Express, Scramjet, and Wisp.
 
-## Hosting layout
+## Hosting
 
-- **GitHub Pages** serves the public frontend and same-origin Scramjet service-worker runtime.
-- **Northflank** runs the Node.js/Wisp backend remotely. Visitors do not host anything on their devices or Wi-Fi.
+The entire app runs on **Northflank** as one remote Node.js service. This keeps the browser UI, Scramjet runtime assets, and Wisp WebSocket endpoint on the same HTTPS origin. Visitors only load the website; the proxy server runs in Northflank, not on their devices or home Wi-Fi. GitHub remains the source repository and automatically triggers deployments when the connected service is configured.
 
-The backend needs a persistent Node.js service with public HTTPS and WebSocket support. Wisp uses the `/wisp/` WebSocket endpoint.
+## Deploy to Northflank
 
-## Deploy the frontend to GitHub Pages
+1. Sign in at [Northflank](https://northflank.com/) and create a project.
+2. Link GitHub and give Northflank access to `flexworks-lab/TO-TOP_gram`.
+3. Create a **Combined Service** from branch `main`.
+4. Select **Dockerfile** build and use `/Dockerfile` from the repository root.
+5. Expose HTTP port `8080` publicly. The service listens on `0.0.0.0` and Northflank provides HTTPS and WebSocket support.
+6. Add an HTTP health check for `/health` on port `8080`.
+7. Deploy and open the generated HTTPS URL. Confirm `/health` returns `"ok": true`.
 
-A GitHub Actions workflow builds the Scramjet, controller, utility, and libcurl runtime files into the Pages artifact. In repository settings, set **Pages → Build and deployment → Source → GitHub Actions**. The workflow publishes `public/`.
-
-After creating the Northflank service, set `public/backend-config.js` to its exact public HTTPS URL:
-
-```js
-window.TO_TOP_PROXY_BACKEND = "https://YOUR-SERVICE.code.run";
-```
-
-Do not include a path or trailing slash. Commit that change; the Pages workflow will publish it.
-
-## Deploy the backend to Northflank
-
-1. Create a Northflank account and project.
-2. Create a service from this GitHub repository, branch `main`.
-3. Choose Dockerfile build and use the repository-root `Dockerfile`.
-4. Expose HTTP port `8080` publicly. Northflank supports WebSockets on public HTTP services.
-5. Deploy, then copy the public `code.run` URL into `public/backend-config.js` as described above.
-6. Check `https://YOUR-SERVICE.code.run/health` and confirm it returns JSON with `"ok": true`.
-
-Northflank currently advertises up to $20/month of resources on its free Sandbox plan and always-on services, but requires a valid payment method and has resource quotas. Northflank describes the Sandbox as a developer sandbox, not for production. Monitor usage and billing before making the proxy public. See [Northflank pricing](https://northflank.com/pricing) and [WebSocket networking documentation](https://northflank.com/docs/v1/application/network/networking-on-northflank).
+Northflank's current Sandbox advertises up to $20/month of free resources and always-on services, but requires a valid payment method. Northflank describes the Sandbox as a developer sandbox and says it should not be used for production. A public proxy can use bandwidth and compute quickly, so check usage and billing before sharing it widely. See [Northflank pricing](https://northflank.com/pricing), [deployment guide](https://northflank.com/docs/v1/application/getting-started/build-and-deploy-your-code), and [WebSocket networking](https://northflank.com/docs/v1/application/network/networking-on-northflank).
 
 ## Run locally
 
