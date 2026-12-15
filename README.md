@@ -1,14 +1,36 @@
 # TO-TOP_gram Proxy
 
-A dark browser-style web proxy built with Node.js, Express, Scramjet, and Wisp.
+A browser-style web proxy built with Node.js, Express, Scramjet, and Wisp.
 
-## Hosting
+## Hosting layout
 
-The Render deployment configuration has been removed. The app needs a persistent Node.js host with WebSocket upgrade support because Wisp carries proxied traffic over `/wisp/`.
+- **GitHub Pages** serves the public frontend and same-origin Scramjet service-worker runtime.
+- **Northflank** runs the Node.js/Wisp backend remotely. Visitors do not host anything on their devices or Wi-Fi.
 
-A possible no-monthly-compute-cost host is **Oracle Cloud Always Free Compute**. It provides eligible VM resources that remain free within the published limits, but account signup requires a credit/debit card for identity verification. A VM also needs HTTPS configured before browser service workers will work correctly. See Oracle's [Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) and [Free Tier FAQ](https://www.oracle.com/cloud/free/faq/).
+The backend needs a persistent Node.js service with public HTTPS and WebSocket support. Wisp uses the `/wisp/` WebSocket endpoint.
 
-Do not deploy this app to a generic edge Worker without porting the Wisp server: this project currently uses a normal Node.js HTTP server and WebSocket upgrade handler.
+## Deploy the frontend to GitHub Pages
+
+A GitHub Actions workflow builds the Scramjet, controller, utility, and libcurl runtime files into the Pages artifact. In repository settings, set **Pages → Build and deployment → Source → GitHub Actions**. The workflow publishes `public/`.
+
+After creating the Northflank service, set `public/backend-config.js` to its exact public HTTPS URL:
+
+```js
+window.TO_TOP_PROXY_BACKEND = "https://YOUR-SERVICE.code.run";
+```
+
+Do not include a path or trailing slash. Commit that change; the Pages workflow will publish it.
+
+## Deploy the backend to Northflank
+
+1. Create a Northflank account and project.
+2. Create a service from this GitHub repository, branch `main`.
+3. Choose Dockerfile build and use the repository-root `Dockerfile`.
+4. Expose HTTP port `8080` publicly. Northflank supports WebSockets on public HTTP services.
+5. Deploy, then copy the public `code.run` URL into `public/backend-config.js` as described above.
+6. Check `https://YOUR-SERVICE.code.run/health` and confirm it returns JSON with `"ok": true`.
+
+Northflank currently advertises up to $20/month of resources on its free Sandbox plan and always-on services, but requires a valid payment method and has resource quotas. Northflank describes the Sandbox as a developer sandbox, not for production. Monitor usage and billing before making the proxy public. See [Northflank pricing](https://northflank.com/pricing) and [WebSocket networking documentation](https://northflank.com/docs/v1/application/network/networking-on-northflank).
 
 ## Run locally
 
@@ -21,18 +43,17 @@ npm start
 
 Open http://localhost:8080.
 
-## Current features
+## Features
 
 - Browser-style address bar and navigation controls
-- Choice of search engine, tabs, bookmarks, history, fullscreen
-- Optional password (`PROXY_PASSWORD`), rate limits, ports 80/443 only
+- Search suggestions and browser controls
+- Optional password gate (`PROXY_PASSWORD`)
 - Scramjet service-worker proxy
 - Wisp transport with libcurl
-- Responsive dark interface
 - Health endpoint at `/health`
 
 ## Limitations and safety
 
 This is a web proxy interface, not a full Chromium browser. Some websites may block proxied or iframe-based access, and sign-in, video, CAPTCHA challenges, and other site features may vary. The app does not solve or bypass CAPTCHA challenges. Do not enter sensitive credentials or use this for private accounts. Only access websites you are authorized to use.
 
-Scramjet and Wisp are third-party projects. Review their maintenance status and licenses before operating a public service.
+A public proxy can be abused and may consume bandwidth quickly. Keep resource limits in place, monitor usage, and do not assume the free allowance will cover heavy traffic.
