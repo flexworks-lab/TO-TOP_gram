@@ -2,25 +2,13 @@
 
 A dark browser-style web proxy built with Node.js, Express, Scramjet, and Wisp.
 
-## Deploy free on Koyeb
+## Hosting
 
-The proxy and browser interface run together as one Node.js web service. Koyeb supports WebSockets, which the Wisp transport requires.
+The Render deployment configuration has been removed. The app needs a persistent Node.js host with WebSocket upgrade support because Wisp carries proxied traffic over `/wisp/`.
 
-1. Create a Koyeb account and choose **Create App**.
-2. Select **GitHub** and connect `flexworks-lab/TO-TOP_gram`.
-3. Choose the `main` branch and the repository root.
-4. Select the **Node.js buildpack**.
-5. Set the build command to `npm install` and the run command to `npm start`.
-6. Add the environment variable `PROXY_PASSWORD` with a password you choose.
-7. Choose the **Free** instance in Washington, D.C., then deploy.
+A possible no-monthly-compute-cost host is **Oracle Cloud Always Free Compute**. It provides eligible VM resources that remain free within the published limits, but account signup requires a credit/debit card for identity verification. A VM also needs HTTPS configured before browser service workers will work correctly. See Oracle's [Always Free resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) and [Free Tier FAQ](https://www.oracle.com/cloud/free/faq/).
 
-Koyeb supplies HTTPS and the `PORT` environment variable automatically. The app listens on that port and serves both the UI and the `/wisp/` WebSocket endpoint from the same hostname. Do not split the frontend and Wisp server across separate hosts.
-
-### Free-instance limits
-
-Koyeb's free web instance currently includes 512 MB RAM, 0.1 vCPU, and 2 GB SSD. It is intended for testing and hobby use, and it scales to zero after one hour without traffic. The first visit after idle time can therefore take longer while the service starts. Proxying video and multiple heavy pages may exceed this small instance's performance.
-
-Check Koyeb's current [instance limits](https://www.koyeb.com/docs/reference/instances) and [pricing FAQ](https://www.koyeb.com/docs/faqs/pricing) before deploying; free-tier eligibility and limits can change.
+Do not deploy this app to a generic edge Worker without porting the Wisp server: this project currently uses a normal Node.js HTTP server and WebSocket upgrade handler.
 
 ## Run locally
 
