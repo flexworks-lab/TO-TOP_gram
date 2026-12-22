@@ -120,6 +120,8 @@ function createTab(options = {}) {
     homeElement: homeScreen.cloneNode(true),
     proxyFrame: null
   };
+  tab.homeElement.classList.remove("hidden");
+  homeScreen.classList.add("hidden");
   tab.homeElement.removeAttribute("id");
   tab.homeElement.classList.add("tab-home");
   tab.homeElement.querySelector("#status").id = `status-${tab.id}`;
