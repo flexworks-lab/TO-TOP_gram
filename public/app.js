@@ -182,10 +182,12 @@ function activateTab(id) {
   const tab = tabs.find(item => item.id === id);
   if (!tab) return;
   activeTabId = id;
-  tabs.forEach(item => item.frameElement.classList.toggle("hidden", item.id !== id));
-  const hasPage = Boolean(tab.url);
+  // Keep inactive proxy iframes mounted; hiding with display:none can make
+  // some proxied sites reset their browsing context.
+  tabs.forEach(item => item.frameElement.classList.toggle("tab-frame-inactive", item.id !== id));
+  const hasPage = Boolean(tab.proxyFrame);
   tab.homeElement.classList.toggle("hidden", hasPage);
-  tab.frameElement.classList.toggle("hidden", !hasPage);
+  tab.frameElement.classList.toggle("tab-frame-inactive", !hasPage);
   directButton.classList.toggle("hidden", !hasPage);
   input.value = tab.url;
   const tabStatus = tab.homeElement.querySelector("[id^=status-]");
@@ -197,35 +199,34 @@ function closeTab(id) {
   const index = tabs.findIndex(tab => tab.id === id);
   if (index < 0) return;
   const wasActive = tabs[index].id === activeTabId;
-  tabs[index].frameElement.remove();
-  tabs[index].homeElement.remove();
-  tabs.splice(index, 1);
+  const [removed] = tabs.splice(index, 1);
+  removed.frameElement.remove();
+  removed.homeElement.remove();
+
   if (!tabs.length) {
     createTab();
+    return;
+  }
+  if (wasActive) activateTab(tabs[Math.min(index, tabs.length - 1)].id);
+  else renderTabs();
+}
 
 // Browser-style tab shortcuts: Ctrl+Tab / Ctrl+Shift+Tab and Ctrl+1…8.
 document.addEventListener("keydown", event => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-  const orderedTabs = tabs;
-  if (event.key === "Tab" && orderedTabs.length > 1) {
+  if (event.key === "Tab" && tabs.length > 1) {
     event.preventDefault();
-    const current = orderedTabs.findIndex(tab => tab.id === activeTabId);
+    const current = tabs.findIndex(tab => tab.id === activeTabId);
     const direction = event.shiftKey ? -1 : 1;
-    const next = (current + direction + orderedTabs.length) % orderedTabs.length;
-    activateTab(orderedTabs[next].id);
+    activateTab(tabs[(current + direction + tabs.length) % tabs.length].id);
   } else if (/^[1-8]$/.test(event.key)) {
-    const tab = orderedTabs[Number(event.key) - 1];
+    const tab = tabs[Number(event.key) - 1];
     if (tab) {
       event.preventDefault();
       activateTab(tab.id);
     }
   }
 });
-    return;
-  }
-  if (wasActive) activateTab(tabs[Math.max(0, index - 1)].id);
-  else renderTabs();
-}
 
 async function navigate(value) {
   const target = resolveAddress(value);
