@@ -41,3 +41,5 @@ p{color:#9297a1;margin:0 0 28px}
 body.toolbar-hidden #tabViews{top:0;height:100vh}
 .hidden{display:none!important}
 @media(max-width:520px){.toolbar{gap:3px;padding:0 42px 0 5px}.toolbar>button{flex-basis:25px;width:25px}.toolbar>#openDirect{width:auto;padding:0 7px;font-size:10px}.toolbar>form{padding-left:9px}.toolbar form button{padding:0 10px}.tab-strip{padding-left:5px}.tab{flex-basis:145px}}
+
+.tab-frame-inactive{visibility:hidden;pointer-events:none}
