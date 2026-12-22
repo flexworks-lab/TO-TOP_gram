@@ -19,13 +19,14 @@
 <form id="go"><input id="address" placeholder="Search or enter a website address" autocomplete="off"><button>Go</button></form>
 <button id="openDirect" class="hidden" type="button" title="Open this website directly in a new browser tab">Open directly ↗</button>
 </section>
+<nav id="tabs" class="tab-strip" aria-label="Browser tabs"></nav>
 <button id="toggleBar" class="bar-toggle" type="button" aria-label="Hide browser bar" aria-expanded="true" title="Hide browser bar">⌃</button>
 <main id="homeScreen">
 <div class="brand">T</div><h1>Browse the web</h1><p>Enter a website address to get started.</p>
 <div class="shortcuts"><button data-site="https://www.google.com">Google</button><button data-site="https://www.wikipedia.org">Wikipedia</button><button data-site="https://www.youtube.com">YouTube</button></div>
 <div id="status">Your browser workspace is ready.</div>
 </main>
-<iframe id="view" title="Proxied website" class="hidden" allow="autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+<div id="tabViews" aria-live="off"></div>
 <script src="/app.js"></script>
 </body>
 </html>
