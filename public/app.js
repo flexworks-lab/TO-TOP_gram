@@ -123,6 +123,8 @@ function createTab(options = {}) {
   tab.homeElement.classList.remove("hidden");
   homeScreen.classList.add("hidden");
   tab.homeElement.removeAttribute("id");
+  tab.homeElement.id = `tab-home-${tab.id}`;
+  tab.frameElement.id = `tab-frame-${tab.id}`;
   tab.homeElement.classList.add("tab-home");
   tab.homeElement.querySelector("#status").id = `status-${tab.id}`;
   tab.homeElement.querySelectorAll("[data-site]").forEach(button => {
@@ -145,9 +147,13 @@ function renderTabs() {
     const item = document.createElement("div");
     item.className = "tab" + (tab.id === activeTabId ? " active" : "");
     item.title = tab.url || "New tab";
+    item.setAttribute("role", "presentation");
     const select = document.createElement("button");
     select.className = "tab-select";
     select.type = "button";
+    select.setAttribute("role", "tab");
+    select.setAttribute("aria-selected", String(tab.id === activeTabId));
+    select.setAttribute("aria-controls", tab.url ? `tab-frame-${tab.id}` : `tab-home-${tab.id}`);
     select.textContent = tab.title;
     select.addEventListener("click", () => activateTab(tab.id));
     const close = document.createElement("button");
@@ -196,6 +202,25 @@ function closeTab(id) {
   tabs.splice(index, 1);
   if (!tabs.length) {
     createTab();
+
+// Browser-style tab shortcuts: Ctrl+Tab / Ctrl+Shift+Tab and Ctrl+1…8.
+document.addEventListener("keydown", event => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const orderedTabs = tabs;
+  if (event.key === "Tab" && orderedTabs.length > 1) {
+    event.preventDefault();
+    const current = orderedTabs.findIndex(tab => tab.id === activeTabId);
+    const direction = event.shiftKey ? -1 : 1;
+    const next = (current + direction + orderedTabs.length) % orderedTabs.length;
+    activateTab(orderedTabs[next].id);
+  } else if (/^[1-8]$/.test(event.key)) {
+    const tab = orderedTabs[Number(event.key) - 1];
+    if (tab) {
+      event.preventDefault();
+      activateTab(tab.id);
+    }
+  }
+});
     return;
   }
   if (wasActive) activateTab(tabs[Math.max(0, index - 1)].id);
@@ -252,8 +277,10 @@ async function navigate(value) {
     }
     tab.url = target;
     tab.title = parsed.hostname;
-    activateTab(tab.id);
+    // Do not steal focus back if the user switched tabs while this page was connecting.
+    if (tab.id === activeTabId) activateTab(tab.id);
     tab.proxyFrame.go(target);
+    if (tab.id === activeTabId) input.value = target;
     setStatus("Connected to " + parsed.hostname);
   } catch (error) {
     setStatus("Proxy startup failed: " + error.message);
