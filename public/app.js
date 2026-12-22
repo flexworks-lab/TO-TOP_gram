@@ -132,7 +132,7 @@ function createTab(options = {}) {
   });
   tabViews.appendChild(tab.homeElement);
   tab.frameElement.title = "Proxied website";
-  tab.frameElement.className = "tab-frame hidden";
+  tab.frameElement.className = "tab-frame tab-frame-inactive";
   tab.frameElement.setAttribute("allow", "autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
   tabViews.appendChild(tab.frameElement);
   tabs.push(tab);
@@ -186,11 +186,11 @@ function activateTab(id) {
   // iframes mounted so switching tabs does not reset their browsing context.
   tabs.forEach(item => {
     const isActive = item.id === id;
-    const hasPage = Boolean(item.proxyFrame);
+    const hasPage = Boolean(item.proxyFrame && item.url);
     item.homeElement.classList.toggle("hidden", !isActive || hasPage);
     item.frameElement.classList.toggle("tab-frame-inactive", !isActive || !hasPage);
   });
-  const hasPage = Boolean(tab.proxyFrame);
+  const hasPage = Boolean(tab.proxyFrame && tab.url);
   directButton.classList.toggle("hidden", !hasPage);
   input.value = tab.url;
   const tabStatus = tab.homeElement.querySelector("[id^=status-]");
