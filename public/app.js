@@ -117,8 +117,16 @@ function createTab(options = {}) {
     title: options.title || "New tab",
     url: options.url || "",
     frameElement: document.createElement("iframe"),
+    homeElement: homeScreen.cloneNode(true),
     proxyFrame: null
   };
+  tab.homeElement.removeAttribute("id");
+  tab.homeElement.classList.add("tab-home");
+  tab.homeElement.querySelector("#status").id = `status-${tab.id}`;
+  tab.homeElement.querySelectorAll("[data-site]").forEach(button => {
+    button.addEventListener("click", () => navigate(button.dataset.site));
+  });
+  tabViews.appendChild(tab.homeElement);
   tab.frameElement.title = "Proxied website";
   tab.frameElement.className = "tab-frame hidden";
   tab.frameElement.setAttribute("allow", "autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
@@ -168,11 +176,12 @@ function activateTab(id) {
   activeTabId = id;
   tabs.forEach(item => item.frameElement.classList.toggle("hidden", item.id !== id));
   const hasPage = Boolean(tab.url);
-  homeScreen.classList.toggle("hidden", hasPage);
-  if (hasPage) homeScreen.classList.add("hidden");
+  tab.homeElement.classList.toggle("hidden", hasPage);
+  tab.frameElement.classList.toggle("hidden", !hasPage);
   directButton.classList.toggle("hidden", !hasPage);
   input.value = tab.url;
-  status.textContent = hasPage ? "Ready · " + new URL(tab.url).hostname : "Your browser workspace is ready.";
+  const tabStatus = tab.homeElement.querySelector("[id^=status-]");
+  if (tabStatus) tabStatus.textContent = hasPage ? "Ready · " + new URL(tab.url).hostname : "Your browser workspace is ready.";
   renderTabs();
 }
 
@@ -181,6 +190,7 @@ function closeTab(id) {
   if (index < 0) return;
   const wasActive = tabs[index].id === activeTabId;
   tabs[index].frameElement.remove();
+  tabs[index].homeElement.remove();
   tabs.splice(index, 1);
   if (!tabs.length) {
     createTab();
@@ -203,7 +213,11 @@ async function navigate(value) {
 
   let tab = getActiveTab();
   if (!tab) tab = createTab();
-  status.textContent = "Connecting to " + parsed.hostname + "…";
+  const setStatus = message => {
+    const current = tab.homeElement.querySelector("[id^=status-]");
+    if (current) current.textContent = message;
+  };
+  setStatus("Connecting to " + parsed.hostname + "…");
   try {
     if (!bootPromise) bootPromise = startProxy().catch(error => { bootPromise = null; throw error; });
     await bootPromise;
@@ -229,7 +243,7 @@ async function navigate(value) {
       if (tap?.tap) {
         tap.tap(tab.proxyFrame.hooks.error.request, context => {
           if (context.rawrequest?.destination === "document" && context.error?.name !== "AbortError" && tab.id === activeTabId) {
-            status.textContent = "A page request failed. Try Reload or Open directly.";
+            setStatus("A page request failed. Try Reload or Open directly.");
           }
         });
       }
@@ -238,9 +252,9 @@ async function navigate(value) {
     tab.title = parsed.hostname;
     activateTab(tab.id);
     tab.proxyFrame.go(target);
-    status.textContent = "Connected to " + parsed.hostname;
+    setStatus("Connected to " + parsed.hostname);
   } catch (error) {
-    status.textContent = "Proxy startup failed: " + error.message;
+    setStatus("Proxy startup failed: " + error.message);
     console.error("[TO-TOP_gram] Scramjet startup failed:", error);
   }
 }
