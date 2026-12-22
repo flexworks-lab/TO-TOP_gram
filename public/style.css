@@ -24,7 +24,8 @@ form button{height:27px;border:0;border-radius:15px;background:#c6c6c6;color:#20
 .bar-toggle:hover{background:#3a3e47}
 body.toolbar-hidden .tab-strip{transform:translateY(-100%)}
 body.toolbar-hidden .toolbar{transform:translateY(-140%)}
-body.toolbar-hidden .bar-toggle{top:0;border-top:0;border-radius:0 0 7px 7px}
+body.toolbar-hidden .bar-toggle{top:0;right:0;width:100%;height:6px;padding:0;opacity:0;border:0;border-radius:0;background:transparent;color:transparent;font-size:0}
+body.toolbar-hidden .bar-toggle:hover,body.toolbar-hidden .bar-toggle:focus-visible{right:9px;width:32px;height:32px;padding:0;opacity:1;border:1px solid #41454e;border-top:0;border-radius:0 0 7px 7px;background:#292c33;color:#d7d9de;font-size:19px;outline-offset:-2px}
 main{width:min(620px,calc(100% - 32px));margin:23vh auto 0;text-align:center}
 .brand{width:62px;height:62px;margin:0 auto 22px;display:grid;place-items:center;background:#c6c6c6;color:#202227;border-radius:15px;font-size:34px;font-weight:800}
 h1{font-size:clamp(29px,5vw,38px);letter-spacing:-1px;margin:0 0 10px}
