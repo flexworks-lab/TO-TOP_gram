@@ -182,12 +182,15 @@ function activateTab(id) {
   const tab = tabs.find(item => item.id === id);
   if (!tab) return;
   activeTabId = id;
-  // Keep inactive proxy iframes mounted; hiding with display:none can make
-  // some proxied sites reset their browsing context.
-  tabs.forEach(item => item.frameElement.classList.toggle("tab-frame-inactive", item.id !== id));
+  // Only the selected tab's home or page is visible. Keep inactive proxy
+  // iframes mounted so switching tabs does not reset their browsing context.
+  tabs.forEach(item => {
+    const isActive = item.id === id;
+    const hasPage = Boolean(item.proxyFrame);
+    item.homeElement.classList.toggle("hidden", !isActive || hasPage);
+    item.frameElement.classList.toggle("tab-frame-inactive", !isActive || !hasPage);
+  });
   const hasPage = Boolean(tab.proxyFrame);
-  tab.homeElement.classList.toggle("hidden", hasPage);
-  tab.frameElement.classList.toggle("tab-frame-inactive", !hasPage);
   directButton.classList.toggle("hidden", !hasPage);
   input.value = tab.url;
   const tabStatus = tab.homeElement.querySelector("[id^=status-]");
