@@ -1,15 +1,21 @@
 const form = document.getElementById("go");
 const input = document.getElementById("address");
 const status = document.getElementById("status");
-const frameElement = document.getElementById("view");
 const homeScreen = document.getElementById("homeScreen");
 const directButton = document.getElementById("openDirect");
+const tabStrip = document.getElementById("tabs");
+const tabViews = document.getElementById("tabViews");
 
 let controller = null;
-let proxyFrame = null;
-let activeUrl = "";
 let bootPromise = null;
 let keepAliveTimer = null;
+let tabs = [];
+let activeTabId = null;
+let nextTabId = 1;
+
+function getActiveTab() {
+  return tabs.find(tab => tab.id === activeTabId) || null;
+}
 
 function resolveAddress(value) {
   const text = value.trim();
@@ -21,25 +27,17 @@ function resolveAddress(value) {
 
 function waitForWorkerState(worker, timeoutMs = 15000) {
   if (!worker || worker.state === "activated") return Promise.resolve();
-
   return new Promise((resolve, reject) => {
-    const finish = (error) => {
+    const finish = error => {
       clearTimeout(timeout);
       worker.removeEventListener("statechange", onChange);
       error ? reject(error) : resolve();
     };
-
     const onChange = () => {
       if (worker.state === "activated") finish();
-      else if (worker.state === "redundant") {
-        finish(new Error("The Scramjet service worker became redundant during startup."));
-      }
+      else if (worker.state === "redundant") finish(new Error("The Scramjet service worker became redundant during startup."));
     };
-
-    const timeout = setTimeout(() => {
-      finish(new Error("The Scramjet service worker took too long to activate."));
-    }, timeoutMs);
-
+    const timeout = setTimeout(() => finish(new Error("The Scramjet service worker took too long to activate.")), timeoutMs);
     worker.addEventListener("statechange", onChange);
     onChange();
   });
@@ -47,73 +45,48 @@ function waitForWorkerState(worker, timeoutMs = 15000) {
 
 function waitForController(timeoutMs = 12000) {
   if (navigator.serviceWorker.controller) return Promise.resolve();
-
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       navigator.serviceWorker.removeEventListener("controllerchange", onChange);
       reject(new Error("The service worker did not take control. Reload the page and try again."));
     }, timeoutMs);
-
     const onChange = () => {
       clearTimeout(timeout);
       navigator.serviceWorker.removeEventListener("controllerchange", onChange);
       resolve();
     };
-
     navigator.serviceWorker.addEventListener("controllerchange", onChange, { once: true });
   });
 }
 
-// Scramjet's worker can be suspended by the browser when idle. The 15-second
-// ping keeps its in-memory route table alive so the next navigation still works.
 function pingServiceWorker() {
   const worker = navigator.serviceWorker.controller || controller?.serviceWorkerController;
   if (!worker) return;
-
-  try {
-    worker.postMessage("keepalive");
-  } catch (error) {
-    console.warn("[TO-TOP_gram] Service-worker keepalive failed:", error);
-  }
+  try { worker.postMessage("keepalive"); }
+  catch (error) { console.warn("[TO-TOP_gram] Service-worker keepalive failed:", error); }
 }
 
 function startServiceWorkerKeepalive() {
   if (keepAliveTimer) return;
-
   pingServiceWorker();
   keepAliveTimer = window.setInterval(pingServiceWorker, 15000);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) pingServiceWorker();
-  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pingServiceWorker(); });
   window.addEventListener("pageshow", pingServiceWorker);
 }
 
 async function startProxy() {
-  if (controller && proxyFrame) return;
+  if (controller) return;
+  if (!("serviceWorker" in navigator)) throw new Error("This browser does not support service workers.");
 
-  if (!("serviceWorker" in navigator)) {
-    throw new Error("This browser does not support service workers.");
-  }
-
-  const registration = await navigator.serviceWorker.register("/sw.js", {
-    scope: "/",
-    updateViaCache: "none"
-  });
-
-  // Check for a new worker on each shell load so old runtime code is replaced.
-  await registration.update().catch(error => {
-    console.warn("[TO-TOP_gram] Service-worker update check failed:", error);
-  });
-
+  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  await registration.update().catch(error => console.warn("[TO-TOP_gram] Service-worker update check failed:", error));
   const pendingWorker = registration.installing || registration.waiting;
   if (pendingWorker) await waitForWorkerState(pendingWorker);
-
   await navigator.serviceWorker.ready;
   await waitForController();
 
   const serviceworker = navigator.serviceWorker.controller || registration.active;
   if (!serviceworker) throw new Error("No active Scramjet service worker was found.");
-
   if (!window.$scramjetController?.Controller || !window.$scramjetUtils) {
     throw new Error("Scramjet runtime files did not load. Refresh the page to update them.");
   }
@@ -122,10 +95,8 @@ async function startProxy() {
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
   const transport = new LibcurlClient({
     websocket: `${scheme}//${location.host}/wisp/`,
-    // Higher parallelism than the transport defaults, without unbounded sockets.
     connections: [100, 80, 10]
   });
-
   const nextController = new window.$scramjetController.Controller({
     serviceworker,
     transport,
@@ -135,80 +106,138 @@ async function startProxy() {
       injectPath: "/controller/controller.inject.js"
     }
   });
-
   await nextController.wait();
-
-  const plugins = [];
-  const utils = window.$scramjetUtils;
-  if (utils.HttpCachePlugin) plugins.push(new utils.HttpCachePlugin());
-  if (utils.UrlWatcherPlugin) {
-    plugins.push(new utils.UrlWatcherPlugin(url => {
-      try {
-        const parsed = new URL(url);
-        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-          activeUrl = parsed.href;
-          input.value = parsed.href;
-        }
-      } catch {
-        // Ignore internal or malformed navigation notifications.
-      }
-    }));
-  }
-
-  const nextFrame = nextController.createFrame(frameElement, { plugins });
-
-  // Replace obscure low-level failures with a useful message for the user.
-  const tap = window.$scramjet?.Tap;
-  if (tap?.tap) {
-    tap.tap(nextFrame.hooks.error.request, context => {
-      if (
-        context.rawrequest?.destination === "document" &&
-        context.error?.name !== "AbortError"
-      ) {
-        status.textContent = "A page request failed. Try Reload or Open directly.";
-      }
-    });
-  }
-
   controller = nextController;
-  proxyFrame = nextFrame;
   startServiceWorkerKeepalive();
+}
+
+function createTab(options = {}) {
+  const tab = {
+    id: nextTabId++,
+    title: options.title || "New tab",
+    url: options.url || "",
+    frameElement: document.createElement("iframe"),
+    proxyFrame: null
+  };
+  tab.frameElement.title = "Proxied website";
+  tab.frameElement.className = "tab-frame hidden";
+  tab.frameElement.setAttribute("allow", "autoplay; clipboard-read; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+  tabViews.appendChild(tab.frameElement);
+  tabs.push(tab);
+  activateTab(tab.id);
+  renderTabs();
+  return tab;
+}
+
+function renderTabs() {
+  tabStrip.replaceChildren();
+  tabs.forEach(tab => {
+    const item = document.createElement("div");
+    item.className = "tab" + (tab.id === activeTabId ? " active" : "");
+    item.title = tab.url || "New tab";
+    const select = document.createElement("button");
+    select.className = "tab-select";
+    select.type = "button";
+    select.textContent = tab.title;
+    select.addEventListener("click", () => activateTab(tab.id));
+    const close = document.createElement("button");
+    close.className = "tab-close";
+    close.type = "button";
+    close.setAttribute("aria-label", "Close tab");
+    close.textContent = "×";
+    close.addEventListener("click", event => {
+      event.stopPropagation();
+      closeTab(tab.id);
+    });
+    item.append(select, close);
+    tabStrip.appendChild(item);
+  });
+  const add = document.createElement("button");
+  add.className = "new-tab";
+  add.type = "button";
+  add.title = "New tab";
+  add.setAttribute("aria-label", "New tab");
+  add.textContent = "+";
+  add.addEventListener("click", () => createTab());
+  tabStrip.appendChild(add);
+}
+
+function activateTab(id) {
+  const tab = tabs.find(item => item.id === id);
+  if (!tab) return;
+  activeTabId = id;
+  tabs.forEach(item => item.frameElement.classList.toggle("hidden", item.id !== id));
+  const hasPage = Boolean(tab.url);
+  homeScreen.classList.toggle("hidden", hasPage);
+  if (hasPage) homeScreen.classList.add("hidden");
+  directButton.classList.toggle("hidden", !hasPage);
+  input.value = tab.url;
+  status.textContent = hasPage ? "Ready · " + new URL(tab.url).hostname : "Your browser workspace is ready.";
+  renderTabs();
+}
+
+function closeTab(id) {
+  const index = tabs.findIndex(tab => tab.id === id);
+  if (index < 0) return;
+  const wasActive = tabs[index].id === activeTabId;
+  tabs[index].frameElement.remove();
+  tabs.splice(index, 1);
+  if (!tabs.length) {
+    createTab();
+    return;
+  }
+  if (wasActive) activateTab(tabs[Math.max(0, index - 1)].id);
+  else renderTabs();
 }
 
 async function navigate(value) {
   const target = resolveAddress(value);
   if (!target) return;
-
   let parsed;
-  try {
-    parsed = new URL(target);
-  } catch {
-    status.textContent = "That address is not valid.";
-    return;
-  }
-
+  try { parsed = new URL(target); }
+  catch { status.textContent = "That address is not valid."; return; }
   if (!["http:", "https:"].includes(parsed.protocol)) {
     status.textContent = "Only HTTP and HTTPS websites are supported.";
     return;
   }
 
+  let tab = getActiveTab();
+  if (!tab) tab = createTab();
   status.textContent = "Connecting to " + parsed.hostname + "…";
-
   try {
-    if (!bootPromise) {
-      bootPromise = startProxy().catch(error => {
-        bootPromise = null;
-        throw error;
-      });
-    }
+    if (!bootPromise) bootPromise = startProxy().catch(error => { bootPromise = null; throw error; });
     await bootPromise;
-
-    activeUrl = target;
-    input.value = target;
-    directButton.classList.remove("hidden");
-    homeScreen.classList.add("hidden");
-    frameElement.classList.remove("hidden");
-    proxyFrame.go(target);
+    if (!tab.proxyFrame) {
+      const plugins = [];
+      const utils = window.$scramjetUtils;
+      if (utils.HttpCachePlugin) plugins.push(new utils.HttpCachePlugin());
+      if (utils.UrlWatcherPlugin) {
+        plugins.push(new utils.UrlWatcherPlugin(url => {
+          try {
+            const changed = new URL(url);
+            if (changed.protocol === "http:" || changed.protocol === "https:") {
+              tab.url = changed.href;
+              tab.title = changed.hostname;
+              if (tab.id === activeTabId) input.value = changed.href;
+              renderTabs();
+            }
+          } catch {}
+        }));
+      }
+      tab.proxyFrame = controller.createFrame(tab.frameElement, { plugins });
+      const tap = window.$scramjet?.Tap;
+      if (tap?.tap) {
+        tap.tap(tab.proxyFrame.hooks.error.request, context => {
+          if (context.rawrequest?.destination === "document" && context.error?.name !== "AbortError" && tab.id === activeTabId) {
+            status.textContent = "A page request failed. Try Reload or Open directly.";
+          }
+        });
+      }
+    }
+    tab.url = target;
+    tab.title = parsed.hostname;
+    activateTab(tab.id);
+    tab.proxyFrame.go(target);
     status.textContent = "Connected to " + parsed.hostname;
   } catch (error) {
     status.textContent = "Proxy startup failed: " + error.message;
@@ -225,49 +254,34 @@ document.querySelectorAll("[data-site]").forEach(button => {
   button.addEventListener("click", () => navigate(button.dataset.site));
 });
 
-// Opens the real destination in a normal browser tab for sites whose CAPTCHA
-// keys or security policies only accept their original hostname.
 directButton.addEventListener("click", () => {
-  if (!activeUrl) return;
-  window.open(activeUrl, "_blank", "noopener");
+  const tab = getActiveTab();
+  if (tab?.url) window.open(tab.url, "_blank", "noopener");
 });
 
 document.getElementById("home").addEventListener("click", () => {
-  if (frameElement.contentWindow) frameElement.src = "about:blank";
-  frameElement.classList.add("hidden");
-  homeScreen.classList.remove("hidden");
-  directButton.classList.add("hidden");
-  input.value = "";
-  activeUrl = "";
-  status.textContent = "Your browser workspace is ready.";
+  const tab = getActiveTab();
+  if (!tab) return;
+  tab.url = "";
+  tab.title = "New tab";
+  if (tab.frameElement.contentWindow) tab.frameElement.src = "about:blank";
+  tab.proxyFrame = null;
+  activateTab(tab.id);
 });
 
 document.getElementById("reload").addEventListener("click", () => {
-  if (proxyFrame && activeUrl) {
-    pingServiceWorker();
-    proxyFrame.reload();
-  }
+  const tab = getActiveTab();
+  if (tab?.proxyFrame) { pingServiceWorker(); tab.proxyFrame.reload(); }
 });
-
 document.getElementById("back").addEventListener("click", () => {
-  if (proxyFrame) {
-    pingServiceWorker();
-    proxyFrame.back();
-  }
+  const tab = getActiveTab();
+  if (tab?.proxyFrame) { pingServiceWorker(); tab.proxyFrame.back(); }
 });
-
 document.getElementById("forward").addEventListener("click", () => {
-  if (proxyFrame) {
-    pingServiceWorker();
-    proxyFrame.forward();
-  }
+  const tab = getActiveTab();
+  if (tab?.proxyFrame) { pingServiceWorker(); tab.proxyFrame.forward(); }
 });
 
-frameElement.addEventListener("load", () => {
-  if (activeUrl) status.textContent = "Page loaded";
-});
-
-// The compact toolbar can slide away while leaving a small arrow tab.
 const barToggle = document.getElementById("toggleBar");
 barToggle.addEventListener("click", () => {
   const isHidden = document.body.classList.toggle("toolbar-hidden");
@@ -276,3 +290,5 @@ barToggle.addEventListener("click", () => {
   barToggle.setAttribute("aria-label", isHidden ? "Show browser bar" : "Hide browser bar");
   barToggle.title = isHidden ? "Show browser bar" : "Hide browser bar";
 });
+
+createTab();
